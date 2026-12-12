@@ -324,6 +324,25 @@ media2vscode() {
   done
 }
 
+# Copy a folder, then check that every file was copied correctly.
+#
+# USAGE:   copysafe SOURCE DESTINATION   (keep the quotes if a path has spaces)
+#          No slash at the end of SOURCE = the folder itself is copied.
+# EXAMPLE: copysafe "/media/rashed/back_win_10/file_backup/entertainment" "/media/rashed/G-DRIVE ArmorATD/rashed/second"
+#
+# WHAT IT DOES:
+#   1. Copies with rsync and shows progress. Only new or changed files are copied.
+#      Modified dates are kept. Nothing is deleted at DESTINATION.
+#   2. Reads every file on both sides again and compares the content.
+#      Prints ALL OK, or a list of files that are missing or different.
+#
+# NEEDS: rsync, rclone (sudo apt install rsync rclone)
+copysafe() {
+  [ $# -eq 2 ] || { echo "Usage: copysafe SOURCE DESTINATION"; return 1; }
+  rsync -rth --info=progress2 "$1" "$2/" || { echo "COPY FAILED"; return 1; }
+  rclone check "$1" "$2/$(basename "$1")" --progress --checkers 1 && echo "ALL OK" || { echo "PROBLEMS (see above)"; return 1; }
+}
+
 # =============================================================================
 # SYSTEM MAINTENANCE TOOLS
 # =============================================================================
