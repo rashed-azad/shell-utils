@@ -263,6 +263,34 @@ dl() {
         -o "$1" "$2"
 }
 
+# dlf
+# Downloads a file through Tor (port 9050) in the background.
+# Tries up to 200 times and continues a partial file.
+#
+# IMPORTANT: Tor must already be running. The download continues if SSH
+# disconnects, but not after a server reboot. Then run the same command again.
+# The file and its log are saved in the current folder.
+# Avoid ( ) [ ] in the file name, or dlfstop may not find it.
+#
+# Usage:    dlf FILE "URL"
+# Progress: tail -f FILE.log
+dlf() {
+  [[ $1 && $2 ]] || { echo 'Usage: dlf FILE "URL"'; return 1; }
+  pgrep -f "dlf $1 " >/dev/null && { echo "$1 is already running"; return 1; }
+  nohup bash -c 'for i in {1..200}; do
+    curl -fL -C - --speed-limit 1000 --speed-time 120 \
+      --socks5-hostname 127.0.0.1:9050 -o "$1" "$2" && break
+    sleep 30
+  done' dlf "$1" "$2" > "$1.log" 2>&1 &
+}
+
+# dlfstop
+# Stops the download of one file (retry loop and curl).
+# The partial file is kept.
+#
+# Usage: dlfstop FILE
+dlfstop() { [[ $1 ]] && pkill -f "(dlf|-o) $1 "; }
+
 # tor_newid
 # Rotates your Tor *circuit* (new exit IP) via NEWNYM.
 #
